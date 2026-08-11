@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>FLYQUIPE 厨房布局设计</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --ink-900:#14171A;
+    --steel-800:#1C2126;
+    --steel-700:#242A31;
+    --steel-600:#39424B;
+    --steel-400:#5C6670;
+    --steel-300:#9AA3AC;
+    --paper-50:#F2F5F6;
+    --orange:#FF6A1A;
+    --orange-dim:#7A3A18;
+    --teal:#21B08A;
+    --grid-line:#2B323A;
+    --grid-line-major:#3A434D;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--ink-900);color:var(--paper-50);
+    font-family:'Inter',system-ui,sans-serif; overflow:hidden;}
+  #app{display:flex;flex-direction:column;height:100vh;max-width:520px;margin:0 auto;
+    background:var(--ink-900); position:relative; border-left:1px solid var(--steel-600); border-right:1px solid var(--steel-600);}
+
+  /* ---- Top bar ---- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px 10px; border-bottom:1px solid var(--steel-600); flex-shrink:0;}
+  .brand{display:flex;align-items:baseline;gap:6px;}
+  .brand .mark{font-weight:800;font-size:18px;letter-spacing:0.5px;}
+  .brand .mark span{color:var(--orange);}
+  .brand .sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--steel-300);letter-spacing:1px;text-transform:uppercase;}
+  .roomBtn{display:flex;align-items:center;gap:6px;background:var(--steel-700);
+    border:1px solid var(--steel-600);color:var(--paper-50);padding:7px 10px;border-radius:8px;
+    font-family:'JetBrains Mono',monospace;font-size:12px; cursor:pointer;}
+  .roomBtn:active{background:var(--steel-600);}
+  .iconBtn{display:flex;align-items:center;justify-content:center;background:var(--steel-700);
+    border:1px solid var(--steel-600);color:var(--paper-50);width:34px;height:34px;border-radius:8px;
+    cursor:pointer;font-size:15px;flex-shrink:0;}
+  .iconBtn:active{background:var(--steel-600);}
+  .topRight{display:flex;align-items:center;gap:7px;}
+  .userChip{display:flex;align-items:center;gap:5px;background:var(--steel-700);border:1px solid var(--steel-600);
+    color:var(--paper-50);padding:6px 9px;border-radius:8px;font-size:11px;cursor:pointer;max-width:88px;}
+  .userChip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* ---- Watermark ---- */
+  .watermarkLayer{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0.10;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='170'%3E%3Ctext x='0' y='90' font-family='Inter,sans-serif' font-size='20' font-weight='800' fill='%23FFFFFF' transform='rotate(-28 130 85)'%3EFLYQUIPE 宏飞厨具%3C/text%3E%3C/svg%3E");
+    background-repeat:repeat;}
+
+  /* ---- Blueprint underlay ---- */
+  .underlayLayer{position:absolute;background-size:100% 100%;background-repeat:no-repeat;
+    z-index:1;pointer-events:none;}
+  .calibDot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;
+    background:var(--orange);border:2px solid #fff;z-index:40;pointer-events:none;
+    box-shadow:0 0 0 3px rgba(255,106,26,0.35);}
+  .calibLine{position:absolute;height:2px;background:var(--orange);transform-origin:0 50%;z-index:39;pointer-events:none;}
+  .underlayBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--steel-600);
+    background:var(--steel-700);font-size:11px;color:var(--steel-300);}
+  .underlayBar input[type=range]{flex:1;min-width:70px;}
+  .underlayBar button{background:var(--steel-800);border:1px solid var(--steel-600);color:var(--paper-50);
+    padding:5px 9px;border-radius:6px;font-size:11px;cursor:pointer;white-space:nowrap;}
+  .underlayBar button.active{background:var(--orange);color:var(--ink-900);border-color:var(--orange);font-weight:600;}
+
+  /* ---- Auth screen ---- */
+  .authScreen{position:fixed;inset:0;background:var(--ink-900);z-index:200;display:flex;
+    align-items:center;justify-content:center;padding:24px;}
+  .authBox{width:100%;max-width:320px;}
+  .authBox .brand{justify-content:center;margin-bottom:26px;}
+  .authTabs{display:flex;gap:6px;margin-bottom:16px;background:var(--steel-700);border-radius:9px;padding:4px;}
+  .authTab{flex:1;text-align:center;padding:8px;border-radius:7px;font-size:13px;cursor:pointer;color:var(--steel-300);}
+  .authTab.active{background:var(--orange);color:var(--ink-900);font-weight:700;}
+  .authRoleRow{display:flex;gap:8px;margin-bottom:12px;}
+  .roleOpt{flex:1;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--steel-600);
+    font-size:12px;cursor:pointer;color:var(--steel-300);}
+  .roleOpt.active{border-color:var(--orange);color:var(--orange);background:rgba(255,106,26,0.1);}
+  .authMsg{font-size:11.5px;color:#FF8A8A;min-height:16px;margin-top:4px;}
+  .authNote{font-size:10px;color:var(--steel-400);margin-top:18px;line-height:1.5;text-align:center;}
+
+  /* ---- Designs list ---- */
+  .designRow{display:flex;align-items:center;justify-content:space-between;
+    background:var(--steel-800);border:1px solid var(--steel-600);border-radius:9px;padding:10px 12px;}
+  .designRow .dname{font-size:13px;}
+  .designRow .ddate{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--steel-300);}
+  .designRow .dActions{display:flex;gap:6px;}
+  .designRow button{background:var(--steel-700);border:1px solid var(--steel-600);color:var(--paper-50);
+    padding:5px 8px;border-radius:6px;font-size:11px;cursor:pointer;}
+
+  /* ---- Category tabs ---- */
+  .catTabs{display:flex;gap:8px;padding:10px 14px 0;overflow-x:auto;flex-shrink:0;}
+  .catTabs::-webkit-scrollbar{display:none;}
+  .catTab{font-size:12px;color:var(--steel-300);background:transparent;border:1px solid var(--steel-600);
+    padding:6px 12px;border-radius:100px;white-space:nowrap;cursor:pointer;flex-shrink:0;}
+  .catTab.active{color:var(--ink-900);background:var(--orange);border-color:var(--orange);font-weight:600;}
+
+  /* ---- Window tabs (多图纸窗口) ---- */
+  .winTabs{display:flex;align-items:center;gap:6px;padding:8px 10px;overflow-x:auto;flex-shrink:0;
+    border-bottom:1px solid var(--steel-600);background:var(--ink-900);}
+  .winTabs::-webkit-scrollbar{height:0;}
+  .winTab{display:flex;align-items:center;gap:6px;flex-shrink:0;max-width:130px;
+    background:var(--steel-700);border:1px solid var(--steel-600);border-radius:8px;
+    padding:6px 8px;font-size:11.5px;cursor:pointer;color:var(--steel-300);}
+  .winTab.active{background:var(--steel-600);color:var(--paper-50);border-color:var(--orange);}
+  .winTab .wname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:84px;}
+  .winTab .wdirty{width:6px;height:6px;border-radius:50%;background:var(--orange);flex-shrink:0;}
+  .winTab .wclose{color:var(--steel-400);font-size:13px;line-height:1;padding:0 2px;}
+  .winTab .wclose:hover{color:#FF6B6B;}
+  .winTabAdd{flex-shrink:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+    background:var(--steel-700);border:1px dashed var(--steel-600);border-radius:8px;color:var(--steel-300);
+    cursor:pointer;font-size:15px;}
+  .winTabAdd.disabled{opacity:0.4;cursor:not-allowed;}
+
+  /* ---- Library strip (双排网格 + 可见横向滚动条) ---- */
+  .libStrip{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2, auto);
+    gap:10px;padding:12px 14px 14px;overflow-x:auto;overflow-y:hidden;flex-shrink:0;
+    border-bottom:1px solid var(--steel-600);
+    scrollbar-width:thin;scrollbar-color:var(--steel-600) var(--steel-800);}
+  .libStrip::-webkit-scrollbar{height:7px;}
+  .libStrip::-webkit-scrollbar-track{background:var(--steel-800);border-radius:4px;}
+  .libStrip::-webkit-scrollbar-thumb{background:var(--steel-600);border-radius:4px;}
+  .libStrip::-webkit-scrollbar-thumb:hover{background:var(--orange-dim);}
+  .chip{flex-shrink:0;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:8px 6px;border:1px solid var(--steel-600);border-radius:10px;background:var(--steel-700);
+    cursor:grab;user-select:none;touch-action:none;}
+  .chip .swatch{width:44px;height:32px;border-radius:3px;border:1.5px solid var(--steel-300);
+    background:repeating-linear-gradient(135deg,var(--steel-600) 0 3px, var(--steel-700) 3px 6px);
+    position:relative;}
+  .chip .swatch::after{content:'';position:absolute;top:3px;left:3px;right:3px;bottom:3px;
+    border:1px dashed var(--steel-400);}
+  .chip .cname{font-size:10.5px;text-align:center;line-height:1.2;color:var(--paper-50);}
+  .chip .cdim{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--steel-300);}
+  .chip .sizeBadge{font-size:8.5px;color:var(--orange);border:1px solid var(--orange-dim);
+    background:rgba(255,106,26,0.12);border-radius:100px;padding:1px 6px;margin-top:1px;}
+  .chip.dragging-source{opacity:0.35;}
+
+  /* ---- Canvas area ---- */
+  .canvasWrap{flex:1;position:relative;overflow:auto;background:var(--steel-800);
+    display:flex;align-items:flex-start;justify-content:flex-start;padding:26px 14px 90px 34px;
+    scrollbar-width:thin;scrollbar-color:var(--steel-600) var(--steel-800);}
+  .canvasWrap::-webkit-scrollbar{width:9px;height:9px;}
+  .canvasWrap::-webkit-scrollbar-track{background:var(--steel-800);}
+  .canvasWrap::-webkit-scrollbar-thumb{background:var(--steel-600);border-radius:5px;border:2px solid var(--steel-800);}
+  .canvasWrap::-webkit-scrollbar-thumb:hover{background:var(--orange-dim);}
+  .canvasWrap::-webkit-scrollbar-corner{background:var(--steel-800);}
+  .fitViewBtn{position:absolute;right:14px;bottom:100px;z-index:25;
+    display:flex;align-items:center;gap:6px;background:var(--steel-700);border:1px solid var(--steel-600);
+    color:var(--paper-50);padding:9px 12px;border-radius:100px;font-size:11.5px;cursor:pointer;
+    box-shadow:0 6px 16px rgba(0,0,0,0.4);}
+  .fitViewBtn:active{background:var(--steel-600);}
+  .fitViewBtn.active{background:var(--orange);color:var(--ink-900);border-color:var(--orange);font-weight:600;}
+  .zoomCluster{position:absolute;right:14px;bottom:150px;z-index:25;display:flex;
+    background:var(--steel-700);border:1px solid var(--steel-600);border-radius:100px;
+    box-shadow:0 6px 16px rgba(0,0,0,0.4);overflow:hidden;}
+  .zoomCluster button{width:36px;height:36px;background:transparent;border:none;color:var(--paper-50);
+    font-size:15px;cursor:pointer;border-right:1px solid var(--steel-600);}
+  .zoomCluster button:last-child{border-right:none;}
+  .zoomCluster button:active{background:var(--steel-600);}
+  #zoomReset{font-size:9.5px;font-family:'JetBrains Mono',monospace;width:42px;}
+  .rulerTop{position:absolute;top:0;left:34px;height:24px;color:var(--steel-300);
+    font-family:'JetBrains Mono',monospace;font-size:9px;pointer-events:none;}
+  .rulerLeft{position:absolute;top:26px;left:0;width:30px;color:var(--steel-300);
+    font-family:'JetBrains Mono',monospace;font-size:9px;pointer-events:none;}
+  #canvas{position:relative;background:var(--grid-line-major);
+    background-image:
+      repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 100%),
+      repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 100%);
+    background-color:#20262C;
+    box-shadow:0 0 0 2px var(--orange-dim), 0 12px 30px rgba(0,0,0,0.45);
+    touch-action:none; flex-shrink:0;}
+
+  .item{position:absolute;background:linear-gradient(155deg,#B9C1C9,#8B95A1);
+    border:1.5px solid #4A525C; border-radius:2px; display:flex;align-items:center;justify-content:center;
+    touch-action:none; cursor:grab; box-shadow:1px 2px 4px rgba(0,0,0,0.35); z-index:2;}
+  .item .catdot{position:absolute;top:3px;left:3px;width:6px;height:6px;border-radius:50%;}
+  .item .lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:#20262C;font-weight:600;
+    text-align:center;line-height:1.15;padding:0 3px;pointer-events:none;}
+  .item.selected{outline:2px solid var(--orange); outline-offset:1px; z-index:5;}
+  .item.selected::before,.item.selected::after{content:'';position:absolute;width:7px;height:7px;
+    border:2px solid var(--orange);background:var(--ink-900);}
+  .item.selected::before{top:-4px;left:-4px;}
+  .item.selected::after{bottom:-4px;right:-4px;}
+
+  /* ---- Floating selection toolbar ---- */
+  .selToolbar{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);
+    display:flex;gap:6px;background:var(--steel-700);border:1px solid var(--steel-600);
+    border-radius:12px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,0.5); z-index:20;
+    opacity:0;pointer-events:none;transition:opacity .15s ease;}
+  .selToolbar.show{opacity:1;pointer-events:auto;}
+  .selToolbar button{background:var(--steel-800);border:1px solid var(--steel-600);color:var(--paper-50);
+    width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;}
+  .selToolbar button:active{background:var(--steel-600);}
+  .selToolbar button.danger{color:#FF6B6B;}
+
+  /* ---- Bottom actions ---- */
+  .bottomBar{position:absolute;bottom:0;left:0;right:0;display:flex;gap:10px;padding:12px 14px;
+    background:var(--steel-800);border-top:1px solid var(--steel-600); z-index:15;}
+  .btn{flex:1;padding:13px 10px;border-radius:10px;border:none;font-weight:700;font-size:13px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .btn.primary{background:var(--orange);color:var(--ink-900);}
+  .btn.secondary{background:transparent;border:1px solid var(--steel-600);color:var(--paper-50);}
+  .btn:active{filter:brightness(0.9);}
+
+  /* ---- Modal ---- */
+  .modalMask{position:absolute;inset:0;background:rgba(0,0,0,0.55);z-index:30;
+    display:flex;align-items:center;justify-content:center; opacity:0;pointer-events:none;transition:opacity .15s;}
+  .modalMask.show{opacity:1;pointer-events:auto;}
+  .modalBox{background:var(--steel-700);border:1px solid var(--steel-600);border-radius:14px;
+    padding:20px;width:82%;max-width:320px;}
+  .modalBox h3{margin:0 0 14px;font-size:15px;}
+  .field{margin-bottom:12px;}
+  .field label{font-size:11px;color:var(--steel-300);display:block;margin-bottom:5px;font-family:'JetBrains Mono',monospace;}
+  .field input{width:100%;background:var(--steel-800);border:1px solid var(--steel-600);color:var(--paper-50);
+    padding:9px 10px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:14px;}
+  .modalActions{display:flex;gap:8px;margin-top:16px;}
+  .sizeOpt{display:flex;align-items:center;justify-content:space-between;
+    background:var(--steel-800);border:1px solid var(--steel-600);border-radius:9px;
+    padding:11px 14px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13px;}
+  .sizeOpt.current{border-color:var(--orange);background:rgba(255,106,26,0.12);color:var(--orange);}
+  .sizeOpt .tag{font-family:'Inter',sans-serif;font-size:10px;color:var(--steel-300);}
+  .sizeOpt.current .tag{color:var(--orange);}
+
+  /* ---- Toast ---- */
+  .toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:var(--teal);
+    color:var(--ink-900);padding:9px 16px;border-radius:100px;font-size:12.5px;font-weight:600;
+    z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;}
+  .toast.show{opacity:1;}
+
+  .dragGhost{position:fixed;pointer-events:none;z-index:100;opacity:0.85;
+    border:1.5px dashed var(--orange); background:rgba(255,106,26,0.15); border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="authScreen" id="authScreen">
+  <div class="authBox">
+    <div class="brand"><div class="mark">FLY<span>QUIPE</span></div></div>
+    <div class="authTabs">
+      <div class="authTab active" id="tabLogin">登录</div>
+      <div class="authTab" id="tabRegister">注册新账号</div>
+    </div>
+    <div id="registerRoleRow" class="authRoleRow" style="display:none;">
+      <div class="roleOpt active" data-role="customer">客人</div>
+      <div class="roleOpt" data-role="staff">FLYQUIPE 员工</div>
+    </div>
+    <div class="field"><label>用户名</label><input type="text" id="authUser" autocomplete="username"></div>
+    <div class="field"><label>密码</label><input type="password" id="authPass" autocomplete="current-password"></div>
+    <div class="authMsg" id="authMsg"></div>
+    <button class="btn primary" id="authSubmit" style="width:100%;margin-top:6px;">登录</button>
+    <div class="authNote">演示原型：账号信息保存在共享存储中，密码经哈希处理后存储；正式上线建议接入企业后端与更严格的身份验证。</div>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">FLY<span>QUIPE</span></div>
+      <div class="sub">厨房布局设计</div>
+    </div>
+    <div class="topRight">
+      <button class="iconBtn" id="blueprintBtn" title="上传PDF图纸">📄</button>
+      <button class="roomBtn" id="roomBtn">📐 <span id="roomLabel">6000×4000mm</span></button>
+      <div class="userChip" id="userChip">👤 <span id="userChipName">未登录</span></div>
+    </div>
+  </div>
+  <input type="file" id="pdfFileInput" accept="application/pdf" style="display:none;">
+
+  <div class="winTabs" id="winTabs"></div>
+
+  <div class="underlayBar" id="underlayBar" style="display:none;">
+    <span>图纸底图</span>
+    <input type="range" id="underlayOpacity" min="5" max="80" value="35">
+    <button id="underlayCalibrate">📏 校准比例</button>
+    <button id="underlayMove">✋ 移动图纸</button>
+    <button id="underlayClear">移除</button>
+  </div>
+
+  <div class="catTabs" id="catTabs"></div>
+  <div class="libStrip" id="libStrip"></div>
+
+  <div class="canvasWrap" id="canvasWrap">
+    <div class="rulerTop" id="rulerTop"></div>
+    <div class="rulerLeft" id="rulerLeft"></div>
+    <div id="canvas">
+      <div class="underlayLayer" id="underlayLayer"></div>
+      <div class="watermarkLayer"></div>
+    </div>
+    <button class="fitViewBtn" id="fitViewBtn" title="房间较大时，点击缩小至一屏看全，或恢复正常比例">⛶ <span id="fitViewLabel">适应窗口</span></button>
+    <div class="zoomCluster" id="zoomCluster">
+      <button id="zoomOut" title="缩小">－</button>
+      <button id="zoomReset" title="重置比例">100%</button>
+      <button id="zoomIn" title="放大">＋</button>
+    </div>
+  </div>
+
+  <div class="selToolbar" id="selToolbar">
+    <button id="btnSize" title="切换尺寸" style="display:none;">📏</button>
+    <button id="btnAttr" title="类型" style="display:none;">🔥</button>
+    <button id="btnRotate" title="旋转">⟳</button>
+    <button id="btnDup" title="复制">⧉</button>
+    <button id="btnDel" class="danger" title="删除">🗑</button>
+  </div>
+
+  <div class="bottomBar">
+    <button class="btn secondary" id="btnExport">导出 PDF</button>
+    <button class="btn primary" id="btnSend">发送给 FLYQUIPE</button>
+  </div>
+
+  <div class="modalMask" id="roomModal">
+    <div class="modalBox">
+      <h3>厨房空间尺寸</h3>
+      <div class="field"><label>长度 (mm)</label><input type="number" id="roomW" step="50" min="500" value="6000"></div>
+      <div class="field"><label>深度 (mm)</label><input type="number" id="roomH" step="50" min="500" value="4000"></div>
+      <div class="modalActions">
+        <button class="btn secondary" id="roomCancel" style="flex:1">取消</button>
+        <button class="btn primary" id="roomApply" style="flex:1">应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalMask" id="sizeModal">
+    <div class="modalBox">
+      <h3 id="sizeModalTitle">选择尺寸规格</h3>
+      <div id="sizeOptions" style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;"></div>
+      <div class="modalActions">
+        <button class="btn secondary" id="sizeCancel" style="flex:1">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalMask" id="attrModal">
+    <div class="modalBox">
+      <h3 id="attrModalTitle">选择类型</h3>
+      <div id="attrOptions" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="modalActions">
+        <button class="btn secondary" id="attrCancel" style="flex:1">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalMask" id="accountModal">
+    <div class="modalBox">
+      <h3>账户</h3>
+      <div class="field"><label>当前登录</label><input type="text" id="accountWhoami" disabled></div>
+      <div class="modalActions">
+        <button class="btn secondary" id="acctSave" style="flex:1">保存当前设计</button>
+        <button class="btn secondary" id="acctSaveAs" style="flex:1">另存为</button>
+      </div>
+      <div class="modalActions">
+        <button class="btn secondary" id="acctMyDesigns" style="flex:1">我的图纸</button>
+      </div>
+      <div class="modalActions">
+        <button class="btn secondary" id="acctLogout" style="flex:1">退出登录</button>
+        <button class="btn primary" id="acctClose" style="flex:1">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalMask" id="designsModal">
+    <div class="modalBox" style="max-width:340px;">
+      <h3>我的图纸</h3>
+      <div id="designsList" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;"></div>
+      <div class="modalActions">
+        <button class="btn secondary" id="designsClose" style="flex:1">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalMask" id="calibModal">
+    <div class="modalBox">
+      <h3>输入这段线的实际长度</h3>
+      <div class="field"><label>实际长度 (mm)</label><input type="number" id="calibRealMM" step="10" min="10" placeholder="例如：5000"></div>
+      <div class="authNote" style="text-align:left;margin-top:0;">图纸底图会按这个数值自动缩放校准，让图纸和厨房实际尺寸对齐。</div>
+      <div class="modalActions">
+        <button class="btn secondary" id="calibCancel" style="flex:1">取消</button>
+        <button class="btn primary" id="calibApply" style="flex:1">应用校准</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------------- Equipment catalog (real dims in mm) ---------------- */
+const CATEGORIES = [
+  {id:'cook', name:'烹饪设备', color:'#FF6A1A'},
+  {id:'cold', name:'制冷设备', color:'#3BA3FF'},
+  {id:'wash', name:'洗涤设备', color:'#21B08A'},
+  {id:'prep', name:'不锈钢产品', color:'#C9CDD2'},
+];
+/* 每个产品族(family)可预存多个真实尺寸规格(variants)，客人拖入画布后可切换 */
+/* 生成"多个长度 × 多个深度"的全组合尺寸规格 */
+function crossVariants(lengths, depths){
+  return lengths.flatMap(w => depths.map(h => ({w, h})));
+}
+const DEPTHS_600_900 = [600,700,800,900];
+
+const FAMILIES = [
+  /* ===================== cook (2026-08-10 客户重新整理版v2, 548行) ===================== */
+  {id:'cook_6eda33', cat:'cook', name:'烤箱', hasFuelType:true, variants:[{w:535,h:872}, {w:655,h:621}, {w:850,h:775}, {w:850,h:842}]},
+  {id:'cook_277a81', cat:'cook', name:'油炸炉', hasFuelType:true, variants:[{w:400,h:700}, {w:400,h:900}, {w:800,h:700}, {w:800,h:900}]},
+  {id:'cook_838180', cat:'cook', name:'燃气炉灶', hasFuelType:true, subAttrs:[{key:'a1',label:'灶型',options:['炒炉', '二火炉', '四火炉', '煤气矮炉', '六火炉']}, {key:'a2',label:'档位',options:['单炒炉', '一炒一汤', '一炒两汤', '两炒一汤', '不区分']}], sizeMap:{'炒炉|单炒炉':[{w:600,h:700}, {w:650,h:800}, {w:650,h:900}], '炒炉|一炒一汤':[{w:1000,h:900}], '炒炉|一炒两汤':[{w:1100,h:900}, {w:1200,h:900}], '炒炉|两炒一汤':[{w:1300,h:900}, {w:1600,h:900}, {w:1800,h:900}, {w:2000,h:900}], '二火炉|不区分':[{w:400,h:700}, {w:400,h:900}], '四火炉|不区分':[{w:800,h:700}, {w:800,h:800}, {w:800,h:900}, {w:900,h:900}], '煤气矮炉|不区分':[{w:455,h:522}], '六火炉|不区分':[{w:1200,h:700}, {w:1200,h:900}]}},
+  {id:'cook_852326', cat:'cook', name:'自定义尺寸', isCustom:true, hasFuelType:true, variants:[{w:600,h:600}]},
+  {id:'cook_225414', cat:'cook', name:'日式烧烤炉', hasFuelType:true, variants:[{w:800,h:250}, {w:1000,h:250}, {w:1200,h:250}]},
+  {id:'cook_38ac52', cat:'cook', name:'煮面炉', hasFuelType:true, variants:[{w:400,h:700}, {w:400,h:900}, {w:600,h:700}, {w:800,h:700}, {w:800,h:900}]},
+  {id:'cook_65776a', cat:'cook', name:'熔岩石烧烤炉', hasFuelType:true, variants:[{w:1200,h:900}, {w:1600,h:900}]},
+  {id:'cook_7f259c', cat:'cook', name:'炭烤炉', hasFuelType:true, variants:[{w:400,h:730}, {w:400,h:930}, {w:800,h:730}, {w:800,h:930}]},
+  {id:'cook_faeb0d', cat:'cook', name:'铁板烧', hasFuelType:true, variants:[{w:400,h:700}, {w:400,h:900}, {w:800,h:700}, {w:800,h:900}, {w:1205,h:820}, {w:1505,h:820}, {w:1805,h:850}]},
+  {id:'cook_e65917', cat:'cook', name:'电点心蒸炉', variants:[{w:400,h:700}, {w:400,h:900}, {w:800,h:700}, {w:800,h:900}]},
+  {id:'cook_570509', cat:'cook', name:'电旋转馕机', variants:[{w:700,h:750}]},
+  {id:'cook_0c3691', cat:'cook', name:'煤气旋转馕机', variants:[{w:1000,h:950}]},
+  {id:'cook_db76a6', cat:'cook', name:'煤气馕机', variants:[{w:760,h:890}]},
+  /* ===================== cold (2026-08-10 客户重新整理版v2, 548行) ===================== */
+  {id:'cold_a95b59', cat:'cold', name:'制冰机', variants:[{w:398,h:451}, {w:600,h:600}, {w:633,h:506}, {w:633,h:511}, {w:704,h:506}, {w:704,h:665}, {w:1004,h:600}]},
+  {id:'cold_ef18e9', cat:'cold', name:'碎冰机', variants:[{w:560,h:700}, {w:640,h:600}, {w:940,h:600}]},
+  {id:'cold_3635d0', cat:'cold', name:'工作台风柜', hasTempMode:true, subAttrs:[{key:'a1',label:'门数',options:['2门', '3门', '4门']}], sizeMap:{'2门':[{w:1200,h:600}, {w:1200,h:700}, {w:1342,h:700}, {w:1468,h:600}, {w:1468,h:700}, {w:1492,h:600}], '3门':[{w:1792,h:700}, {w:1800,h:600}, {w:1800,h:700}, {w:1960,h:600}, {w:1960,h:700}, {w:2017,h:600}], '4门':[{w:2242,h:700}, {w:2452,h:600}, {w:2452,h:700}, {w:2542,h:600}]}},
+  {id:'cold_aaa86d', cat:'cold', name:'冷藏沙拉工作台', subAttrs:[{key:'a1',label:'门数',options:['2门', '3门']}], sizeMap:{'2门':[{w:900,h:700}], '3门':[{w:1365,h:700}]}},
+  {id:'cold_f79b4d', cat:'cold', name:'立式风柜', hasTempMode:true, subAttrs:[{key:'a1',label:'门数',options:['单门', '双门']}], sizeMap:{'单门':[{w:654,h:830}, {w:693,h:726}, {w:693,h:826}], '双门':[{w:1344,h:840}, {w:1388,h:726}, {w:1388,h:826}]}},
+  {id:'cold_e1ae4e', cat:'cold', name:'披萨冷藏工作台', variants:[{w:1510,h:800}, {w:2020,h:800}]},
+  {id:'cold_58eb67', cat:'cold', name:'速冷速冻机', variants:[{w:580,h:700}, {w:755,h:700}, {w:790,h:700}]},
+  {id:'cold_e63406', cat:'cold', name:'冷藏风房', variants:[{w:1350,h:1350}, {w:1350,h:1550}, {w:1350,h:1750}, {w:1350,h:1950}, {w:1350,h:2150}, {w:1350,h:2350}, {w:1350,h:2550}, {w:1350,h:2750}, {w:1350,h:2950}, {w:1350,h:3150}, {w:1350,h:3350}, {w:1350,h:3550}, {w:1350,h:3750}, {w:1350,h:3950}, {w:1350,h:4150}, {w:1550,h:1550}, {w:1550,h:1750}, {w:1550,h:1950}, {w:1550,h:2150}, {w:1550,h:2350}, {w:1550,h:2550}, {w:1550,h:2750}, {w:1550,h:2950}, {w:1550,h:3150}, {w:1550,h:3350}, {w:1550,h:3550}, {w:1550,h:3750}, {w:1550,h:3950}, {w:1550,h:4150}, {w:1750,h:1750}, {w:1750,h:1950}, {w:1750,h:2150}, {w:1750,h:2350}, {w:1750,h:2550}, {w:1750,h:2750}, {w:1750,h:2950}, {w:1750,h:3150}, {w:1750,h:3350}, {w:1750,h:3550}, {w:1750,h:3750}, {w:1750,h:3950}, {w:1750,h:4150}, {w:1950,h:1950}, {w:1950,h:2150}, {w:1950,h:2350}, {w:1950,h:2550}, {w:1950,h:2750}, {w:1950,h:2950}, {w:1950,h:3150}, {w:1950,h:3350}, {w:1950,h:3550}, {w:1950,h:3750}, {w:1950,h:3950}, {w:1950,h:4150}, {w:2150,h:2150}, {w:2150,h:2350}, {w:2150,h:2550}, {w:2150,h:2750}, {w:2150,h:2950}, {w:2150,h:3150}, {w:2150,h:3350}, {w:2150,h:3550}, {w:2150,h:3750}, {w:2150,h:3950}, {w:2150,h:4150}, {w:2350,h:2350}, {w:2350,h:2550}, {w:2350,h:2750}, {w:2350,h:2950}, {w:2350,h:3150}, {w:2350,h:3350}, {w:2350,h:3550}, {w:2350,h:3750}, {w:2350,h:3950}, {w:2350,h:4150}, {w:2550,h:2550}, {w:2550,h:2750}, {w:2550,h:2950}, {w:2550,h:3150}, {w:2550,h:3350}, {w:2550,h:3550}, {w:2550,h:3750}, {w:2550,h:3950}, {w:2550,h:4150}, {w:2750,h:2750}, {w:2750,h:2950}, {w:2750,h:3150}, {w:2750,h:3350}, {w:2750,h:3550}, {w:2750,h:3750}, {w:2750,h:3950}, {w:2750,h:4150}, {w:2950,h:2950}, {w:2950,h:3150}, {w:2950,h:3350}, {w:2950,h:3550}, {w:2950,h:3750}, {w:2950,h:3950}, {w:2950,h:4150}, {w:3150,h:3150}, {w:3150,h:3350}, {w:3150,h:3550}, {w:3150,h:3750}, {w:3150,h:3950}, {w:3150,h:4150}, {w:3350,h:3350}, {w:3350,h:3550}, {w:3350,h:3750}, {w:3350,h:3950}, {w:3350,h:4150}, {w:3550,h:3550}, {w:3550,h:3750}, {w:3550,h:3950}, {w:3550,h:4150}, {w:3750,h:3750}, {w:3750,h:3950}, {w:3750,h:4150}, {w:3950,h:3950}, {w:3950,h:4150}, {w:4150,h:4150}]},
+  {id:'cold_d4ab70', cat:'cold', name:'冷冻冻房', variants:[{w:1430,h:1430}, {w:1430,h:1630}, {w:1430,h:1830}, {w:1430,h:2030}, {w:1430,h:2230}, {w:1430,h:2430}, {w:1430,h:2630}, {w:1430,h:2830}, {w:1430,h:3030}, {w:1430,h:3230}, {w:1430,h:3430}, {w:1430,h:3630}, {w:1430,h:3830}, {w:1430,h:4030}, {w:1430,h:4230}, {w:1630,h:1630}, {w:1630,h:1830}, {w:1630,h:2030}, {w:1630,h:2230}, {w:1630,h:2430}, {w:1630,h:2630}, {w:1630,h:2830}, {w:1630,h:3030}, {w:1630,h:3230}, {w:1630,h:3430}, {w:1630,h:3630}, {w:1630,h:3830}, {w:1630,h:4030}, {w:1630,h:4230}, {w:1830,h:1830}, {w:1830,h:2030}, {w:1830,h:2230}, {w:1830,h:2430}, {w:1830,h:2630}, {w:1830,h:2830}, {w:1830,h:3030}, {w:1830,h:3230}, {w:1830,h:3430}, {w:1830,h:3630}, {w:1830,h:3830}, {w:1830,h:4030}, {w:1830,h:4230}, {w:2030,h:2030}, {w:2030,h:2230}, {w:2030,h:2430}, {w:2030,h:2630}, {w:2030,h:2830}, {w:2030,h:3030}, {w:2030,h:3230}, {w:2030,h:3430}, {w:2030,h:3630}, {w:2030,h:3830}, {w:2030,h:4030}, {w:2030,h:4230}, {w:2230,h:2230}, {w:2230,h:2430}, {w:2230,h:2630}, {w:2230,h:2830}, {w:2230,h:3030}, {w:2230,h:3230}, {w:2230,h:3430}, {w:2230,h:3630}, {w:2230,h:3830}, {w:2230,h:4030}, {w:2230,h:4230}, {w:2430,h:2430}, {w:2430,h:2630}, {w:2430,h:2830}, {w:2430,h:3030}, {w:2430,h:3230}, {w:2430,h:3430}, {w:2430,h:3630}, {w:2430,h:3830}, {w:2430,h:4030}, {w:2430,h:4230}, {w:2630,h:2630}, {w:2630,h:2830}, {w:2630,h:3030}, {w:2630,h:3230}, {w:2630,h:3430}, {w:2630,h:3630}, {w:2630,h:3830}, {w:2630,h:4030}, {w:2630,h:4230}, {w:2830,h:2830}, {w:2830,h:3030}, {w:2830,h:3230}, {w:2830,h:3430}, {w:2830,h:3630}, {w:2830,h:3830}, {w:2830,h:4030}, {w:2830,h:4230}, {w:3030,h:3030}, {w:3030,h:3230}, {w:3030,h:3430}, {w:3030,h:3630}, {w:3030,h:3830}, {w:3030,h:4030}, {w:3030,h:4230}, {w:3230,h:3230}, {w:3230,h:3430}, {w:3230,h:3630}, {w:3230,h:3830}, {w:3230,h:4030}, {w:3230,h:4230}, {w:3430,h:3430}, {w:3430,h:3630}, {w:3430,h:3830}, {w:3430,h:4030}, {w:3430,h:4230}, {w:3630,h:3630}, {w:3630,h:3830}, {w:3630,h:4030}, {w:3630,h:4230}, {w:3830,h:3830}, {w:3830,h:4030}, {w:3830,h:4230}, {w:4030,h:4030}, {w:4030,h:4230}, {w:4230,h:4230}]},
+  {id:'cold_852326', cat:'cold', name:'自定义尺寸', isCustom:true, hasTempMode:true, variants:[{w:600,h:600}]},
+  /* ===================== wash (2026-08-10 客户重新整理版v2, 548行) ===================== */
+  {id:'wash_5fddef', cat:'wash', name:'单槽水槽', subAttrs:[{key:'a1',label:'沥水板',options:['无', '右沥水板', '左沥水板']}], sizeMap:{'无':[{w:500,h:500}, {w:500,h:600}, {w:500,h:700}, {w:500,h:800}, {w:500,h:900}, {w:600,h:600}, {w:600,h:700}, {w:600,h:800}, {w:600,h:900}, {w:700,h:600}, {w:700,h:700}], '右沥水板':[{w:1000,h:600}, {w:1200,h:600}, {w:1200,h:700}, {w:1400,h:600}, {w:1400,h:700}], '左沥水板':[{w:1000,h:600}, {w:1200,h:600}, {w:1200,h:700}, {w:1400,h:600}, {w:1400,h:700}]}},
+  {id:'wash_6a4834', cat:'wash', name:'双槽水槽', subAttrs:[{key:'a1',label:'沥水板',options:['无', '右沥水板', '左沥水板']}], sizeMap:{'无':[{w:800,h:600}, {w:800,h:700}, {w:800,h:800}, {w:800,h:900}, {w:1000,h:600}, {w:1000,h:700}, {w:1000,h:800}, {w:1000,h:900}, {w:1200,h:600}, {w:1200,h:700}, {w:1200,h:800}, {w:1200,h:900}, {w:1400,h:600}, {w:1400,h:700}, {w:2400,h:700}], '右沥水板':[{w:1400,h:600}, {w:1600,h:600}, {w:1600,h:700}, {w:1800,h:600}, {w:1800,h:700}, {w:1900,h:700}, {w:2000,h:700}], '左沥水板':[{w:1400,h:600}, {w:1600,h:600}, {w:1600,h:700}, {w:1800,h:600}, {w:1800,h:700}, {w:1900,h:700}, {w:2000,h:700}]}},
+  {id:'wash_955017', cat:'wash', name:'洗手盆', variants:[{w:400,h:310}, {w:400,h:340}]},
+  {id:'wash_de2b7a', cat:'wash', name:'洗杯机', variants:[{w:420,h:495}, {w:470,h:537}, {w:470,h:540}]},
+  {id:'wash_w', cat:'wash', name:'洗杯机W', variants:[{w:460,h:637}, {w:600,h:637}]},
+  {id:'wash_cddedb', cat:'wash', name:'洗碗机', variants:[{w:580,h:640}, {w:650,h:755}, {w:730,h:760}, {w:1180,h:829}, {w:1700,h:829}, {w:2300,h:829}, {w:2900,h:829}, {w:3500,h:829}]},
+  {id:'wash_w2', cat:'wash', name:'洗碗机W', variants:[{w:635,h:750}]},
+  {id:'wash_f5e102', cat:'wash', name:'风干机', variants:[{w:400,h:829}, {w:600,h:829}, {w:700,h:829}, {w:900,h:829}]},
+  {id:'wash_e1295b', cat:'wash', name:'滚轮桌', variants:[{w:1100,h:630}, {w:1600,h:630}, {w:2100,h:630}]},
+  {id:'wash_1092b0', cat:'wash', name:'软水器', variants:[{w:215,h:505}]},
+  {id:'wash_b34475', cat:'wash', name:'高压水枪', variants:[{w:300,h:218}]},
+  {id:'wash_852326', cat:'wash', name:'自定义尺寸', isCustom:true, variants:[{w:600,h:600}]},
+  /* ===================== prep (2026-08-10 客户重新整理版v2, 548行) ===================== */
+  {id:'prep_1c5115', cat:'prep', name:'不锈钢桌子', variants:[{w:400,h:700}, {w:400,h:800}, {w:400,h:900}, {w:500,h:700}, {w:500,h:800}, {w:500,h:900}, {w:600,h:600}, {w:600,h:700}, {w:700,h:700}, {w:800,h:600}, {w:800,h:700}, {w:900,h:700}, {w:1000,h:600}, {w:1000,h:700}, {w:1000,h:800}, {w:1000,h:900}, {w:1100,h:700}, {w:1200,h:600}, {w:1200,h:700}, {w:1200,h:800}, {w:1200,h:900}, {w:1300,h:700}, {w:1400,h:600}, {w:1400,h:700}, {w:1500,h:600}, {w:1500,h:700}, {w:1500,h:800}, {w:1500,h:900}, {w:1600,h:600}, {w:1600,h:700}, {w:1700,h:700}, {w:1800,h:600}, {w:1800,h:700}, {w:1800,h:800}, {w:1800,h:900}, {w:1900,h:700}, {w:2000,h:600}, {w:2000,h:700}]},
+  {id:'prep_6923fa', cat:'prep', name:'不锈钢柜', variants:[{w:600,h:600}, {w:600,h:700}, {w:800,h:600}, {w:800,h:700}, {w:1000,h:600}, {w:1000,h:700}, {w:1200,h:600}, {w:1200,h:700}, {w:1400,h:600}, {w:1400,h:700}, {w:1500,h:600}, {w:1500,h:700}, {w:1600,h:600}, {w:1600,h:700}, {w:1800,h:600}, {w:1800,h:700}, {w:2000,h:600}, {w:2000,h:700}]},
+  {id:'prep_f00586', cat:'prep', name:'三层置物架', variants:[{w:900,h:400}, {w:1200,h:400}]},
+  {id:'prep_4a51ac', cat:'prep', name:'不锈钢置物架', variants:[{w:800,h:400}, {w:1000,h:400}, {w:1000,h:500}, {w:1200,h:400}, {w:1200,h:500}, {w:1400,h:400}, {w:1500,h:500}, {w:1600,h:400}, {w:1800,h:500}, {w:2000,h:500}]},
+  {id:'prep_7735b9', cat:'prep', name:'不锈钢垃圾桶', variants:[{w:400,h:400}, {w:460,h:460}]},
+  {id:'prep_a902df', cat:'prep', name:'保温出餐车', variants:[{w:500,h:930}, {w:565,h:770}, {w:1470,h:850}]},
+  {id:'prep_73d041', cat:'prep', name:'厨房搅拌机', variants:[{w:400,h:250}, {w:452,h:432}, {w:530,h:496}, {w:546,h:512}, {w:622,h:572}]},
+  {id:'prep_33bb63', cat:'prep', name:'和面机', variants:[{w:700,h:490}, {w:753,h:395}, {w:753,h:445}, {w:830,h:570}]},
+  {id:'prep_852326', cat:'prep', name:'自定义尺寸', isCustom:true, variants:[{w:600,h:600}]},
+];
+function catColor(id){return CATEGORIES.find(c=>c.id===id).color;}
+function getFamily(id){return FAMILIES.find(f=>f.id===id);}
+function getVariant(fam, idx){return fam.variants[idx] || fam.variants[0];}
+/* 级联规格产品(subAttrs+sizeMap)：把某个已放置设备的已选子属性拼成sizeMap的key */
+function subAttrKey(fam, subOptions){
+  return fam.subAttrs.map(a => (subOptions && subOptions[a.key]) || a.options[0]).join('|');
+}
+function subAttrSizeList(fam, subOptions){
+  return fam.sizeMap[subAttrKey(fam, subOptions)] || [];
+}
+/* 统一取某个已放置设备实例的当前实际尺寸：自定义件读取自身customW/H，级联规格件按子属性查sizeMap，其余读取所选规格 */
+function itemSize(it){
+  const fam = getFamily(it.familyId);
+  if(fam.isCustom) return {w:it.customW||600, h:it.customH||600};
+  let v;
+  if(fam.subAttrs){
+    const list = subAttrSizeList(fam, it.subOptions);
+    v = list[it.sizeIdx] || list[0] || {w:600,h:600};
+  } else {
+    v = getVariant(fam, it.sizeIdx);
+  }
+  if(fam.roomOffset){
+    const off = fam.roomOffset[it.tempMode] ?? 0;
+    return {w:v.w+off, h:v.h+off};
+  }
+  return v;
+}
+/* 自定义件可被客人重命名，其余产品统一用产品族名称 */
+function itemDisplayName(it){
+  const fam = getFamily(it.familyId);
+  return (fam.isCustom && it.customName) ? it.customName : fam.name;
+}
+/* 附加属性标签：烹饪设备(燃气/电) · 制冷设备(冷藏/冷冻) · 级联规格产品(如"3门"、"带底柜 右沥水板") */
+function itemAttrTag(it){
+  const fam = getFamily(it.familyId);
+  if(fam.subAttrs && it.subOptions){
+    return fam.subAttrs.map(a => it.subOptions[a.key]).filter(v=>v && v!=='无' && v!=='不区分').join(' ');
+  }
+  if(it.fuelType) return it.fuelType;
+  if(it.tempMode) return it.tempMode;
+  return '';
+}
+
+/* ---------------- State ---------------- */
+let room = {w:6000, h:4000};      // mm
+let items = [];                   // {id, familyId, sizeIdx, x, y (mm, top-left), rot}
+let selectedId = null;
+let pxPerMm = 0.14;
+let activeCat = 'cook';
+let uid = 1;
+
+const canvas = document.getElementById('canvas');
+const canvasWrap = document.getElementById('canvasWrap');
+
+/* ---------------- Category tabs & library ---------------- */
+function renderTabs(){
+  const box = document.getElementById('catTabs');
+  box.innerHTML = '';
+  CATEGORIES.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'catTab' + (c.id===activeCat?' active':'');
+    el.textContent = c.name;
+    el.onclick = ()=>{activeCat=c.id; renderTabs(); renderLibrary();};
+    box.appendChild(el);
+  });
+}
+function renderLibrary(){
+  const box = document.getElementById('libStrip');
+  box.innerHTML = '';
+  FAMILIES.filter(f=>f.cat===activeCat).forEach(fam=>{
+    const v0 = fam.subAttrs ? subAttrSizeList(fam, null)[0] : fam.variants[0];
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    let badge;
+    if(fam.isCustom) badge = `<div class="sizeBadge">可自定义</div>`;
+    else if(fam.subAttrs) badge = `<div class="sizeBadge">多规格可选</div>`;
+    else if(fam.variants.length>1) badge = `<div class="sizeBadge">${fam.variants.length}种尺寸</div>`;
+    else badge = '';
+    chip.innerHTML = `<div class="swatch"></div><div class="cname">${fam.name}</div><div class="cdim">${v0.w}×${v0.h}mm</div>${badge}`;
+    chip.addEventListener('pointerdown', (ev)=>startAddDrag(ev, fam, chip));
+    box.appendChild(chip);
+  });
+}
+
+/* ---------------- Scale & rulers ---------------- */
+let fitMode = false;
+let manualZoom = false;
+function computeScale(){
+  if(manualZoom) return; // 手动缩放时不重新自动计算比例
+  const availW = canvasWrap.clientWidth - 48;
+  const availH = canvasWrap.clientHeight - 130;
+  if(fitMode){
+    pxPerMm = Math.max(0.004, Math.min(availW/room.w, availH/room.h));
+  } else {
+    pxPerMm = Math.max(0.04, Math.min(0.22, availW / room.w));
+  }
+}
+function niceTickStep(){
+  const steps = [1000,2000,5000,10000,20000,50000,100000,200000];
+  for(const s of steps){ if(s*pxPerMm >= 45) return s; }
+  return steps[steps.length-1];
+}
+function renderCanvasFrame(){
+  computeScale();
+  canvas.style.width = (room.w*pxPerMm)+'px';
+  canvas.style.height = (room.h*pxPerMm)+'px';
+  const gridPx = 500*pxPerMm; // 500mm grid
+  canvas.style.backgroundSize = `${gridPx}px ${gridPx}px, ${gridPx}px ${gridPx}px`;
+
+  const step = niceTickStep();
+  const rt = document.getElementById('rulerTop');
+  rt.style.width = canvas.style.width;
+  rt.innerHTML='';
+  for(let x=0; x<=room.w; x+=step){
+    const tick=document.createElement('div');
+    tick.style.cssText=`position:absolute;left:${x*pxPerMm}px;top:8px;`;
+    tick.textContent=x;
+    rt.appendChild(tick);
+  }
+  const rl = document.getElementById('rulerLeft');
+  rl.style.height = canvas.style.height;
+  rl.innerHTML='';
+  for(let y=0; y<=room.h; y+=step){
+    const tick=document.createElement('div');
+    tick.style.cssText=`position:absolute;top:${y*pxPerMm}px;left:2px;`;
+    tick.textContent=y;
+    rl.appendChild(tick);
+  }
+  document.getElementById('roomLabel').textContent = room.w+'×'+room.h+'mm';
+  renderUnderlay();
+}
+
+/* ---------------- Render items ---------------- */
+function renderItems(){
+  canvas.querySelectorAll('.item').forEach(n=>n.remove());
+  items.forEach(it=>{
+    const fam = getFamily(it.familyId);
+    const v = itemSize(it);
+    const div = document.createElement('div');
+    div.className = 'item' + (it.id===selectedId?' selected':'');
+    div.style.left = (it.x*pxPerMm)+'px';
+    div.style.top = (it.y*pxPerMm)+'px';
+    div.style.width = (v.w*pxPerMm)+'px';
+    div.style.height = (v.h*pxPerMm)+'px';
+    div.style.transform = `rotate(${it.rot}deg)`;
+    div.dataset.id = it.id;
+    const attrTag = itemAttrTag(it) ? ` · ${itemAttrTag(it)}` : '';
+    div.innerHTML = `<div class="catdot" style="background:${catColor(fam.cat)}"></div>
+      <div class="lbl">${itemDisplayName(it)}${attrTag}<br>${v.w}×${v.h}mm</div>`;
+    div.addEventListener('pointerdown', (ev)=>startMoveDrag(ev, it));
+    canvas.appendChild(div);
+  });
+  const tb = document.getElementById('selToolbar');
+  tb.classList.toggle('show', !!selectedId);
+  const sizeBtn = document.getElementById('btnSize');
+  const attrBtn = document.getElementById('btnAttr');
+  if(selectedId){
+    const it = items.find(i=>i.id===selectedId);
+    const fam = getFamily(it.familyId);
+    sizeBtn.style.display = (fam.isCustom || fam.subAttrs || (fam.variants && fam.variants.length>1)) ? 'flex' : 'none';
+    if(fam.hasFuelType){ attrBtn.style.display='flex'; attrBtn.textContent='🔥'; }
+    else if(fam.hasTempMode){ attrBtn.style.display='flex'; attrBtn.textContent='❄️'; }
+    else{ attrBtn.style.display='none'; }
+  }
+}
+
+/* ---------------- Add-drag (library -> canvas) ---------------- */
+function startAddDrag(ev, fam, chipEl){
+  ev.preventDefault();
+  const v0 = fam.subAttrs ? subAttrSizeList(fam, null)[0] : fam.variants[0];
+  chipEl.classList.add('dragging-source');
+  const ghost = document.createElement('div');
+  ghost.className = 'dragGhost';
+  ghost.style.width = (v0.w*pxPerMm)+'px';
+  ghost.style.height = (v0.h*pxPerMm)+'px';
+  document.body.appendChild(ghost);
+  moveGhost(ev);
+
+  function moveGhost(e){
+    ghost.style.left = (e.clientX - v0.w*pxPerMm/2)+'px';
+    ghost.style.top = (e.clientY - v0.h*pxPerMm/2)+'px';
+  }
+  function onMove(e){ moveGhost(e); }
+  function onUp(e){
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    chipEl.classList.remove('dragging-source');
+    const rect = canvas.getBoundingClientRect();
+    ghost.remove();
+    if(e.clientX>rect.left && e.clientX<rect.right && e.clientY>rect.top && e.clientY<rect.bottom){
+      let x = (e.clientX - rect.left)/pxPerMm - v0.w/2;
+      let y = (e.clientY - rect.top)/pxPerMm - v0.h/2;
+      x = snap(clamp(x,0,room.w-v0.w));
+      y = snap(clamp(y,0,room.h-v0.h));
+      const it = {id:'i'+(uid++), familyId:fam.id, sizeIdx:0, x, y, rot:0};
+      if(fam.isCustom){ it.customW = v0.w; it.customH = v0.h; }
+      if(fam.subAttrs){
+        it.subOptions = {};
+        fam.subAttrs.forEach(a => it.subOptions[a.key] = a.options[0]);
+      }
+      if(fam.hasFuelType){ it.fuelType = (fam.id==='oven') ? '电' : '燃气'; }
+      if(fam.hasTempMode){ it.tempMode = '冷藏'; }
+      items.push(it);
+      selectedId = it.id;
+      renderItems();
+      if(fam.isCustom) showToast('已放置，可点击"尺寸"按钮输入精确长宽，也可重命名');
+      else if(fam.subAttrs) showToast('已放置，可点击"尺寸"按钮细选规格');
+      else if(fam.variants.length>1) showToast('已放置，可点击"尺寸"按钮切换规格');
+    }
+  }
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp, {once:true});
+}
+
+/* ---------------- Move-drag (item within canvas) ---------------- */
+function startMoveDrag(ev, it){
+  if(calibrating || moveUnderlayMode) return;
+  ev.stopPropagation();
+  const v = itemSize(it);
+  const startX = ev.clientX, startY = ev.clientY;
+  const origX = it.x, origY = it.y;
+  let moved = false;
+  function onMove(e){
+    const dx = (e.clientX-startX)/pxPerMm, dy = (e.clientY-startY)/pxPerMm;
+    if(Math.abs(dx)>2 || Math.abs(dy)>2) moved = true;
+    it.x = clamp(origX+dx, 0, room.w-v.w);
+    it.y = clamp(origY+dy, 0, room.h-v.h);
+    renderItems();
+  }
+  function onUp(){
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    if(moved){ it.x = snap(it.x); it.y = snap(it.y); }
+    selectedId = it.id;
+    renderItems();
+  }
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp, {once:true});
+}
+canvas.addEventListener('pointerdown', (e)=>{
+  if(calibrating){
+    const rect = canvas.getBoundingClientRect();
+    const mmX = (e.clientX-rect.left)/pxPerMm;
+    const mmY = (e.clientY-rect.top)/pxPerMm;
+    addCalibPoint(mmX, mmY);
+    return;
+  }
+  if(moveUnderlayMode && underlay.active){
+    startUnderlayDrag(e);
+    return;
+  }
+  if(e.target.id==='canvas'){ selectedId=null; renderItems(); }
+});
+
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function snap(v){return Math.round(v/50)*50;}
+
+/* ---------------- Selection toolbar actions ---------------- */
+document.getElementById('btnRotate').onclick = ()=>{
+  const it = items.find(i=>i.id===selectedId); if(!it) return;
+  it.rot = (it.rot+90)%360; renderItems();
+};
+document.getElementById('btnDup').onclick = ()=>{
+  const it = items.find(i=>i.id===selectedId); if(!it) return;
+  const v = itemSize(it);
+  const clone = {id:'i'+(uid++), familyId:it.familyId, sizeIdx:it.sizeIdx,
+    x:clamp(it.x+200,0,room.w-v.w), y:clamp(it.y+200,0,room.h-v.h), rot:it.rot};
+  if(it.customW){ clone.customW = it.customW; clone.customH = it.customH; }
+  if(it.customName){ clone.customName = it.customName; }
+  if(it.fuelType){ clone.fuelType = it.fuelType; }
+  if(it.tempMode){ clone.tempMode = it.tempMode; }
+  if(it.subOptions){ clone.subOptions = {...it.subOptions}; }
+  items.push(clone); selectedId = clone.id; renderItems();
+};
+document.getElementById('btnDel').onclick = ()=>{
+  items = items.filter(i=>i.id!==selectedId);
+  selectedId = null; renderItems();
+};
+
+/* ---------------- Size variant picker ---------------- */
+const sizeModal = document.getElementById('sizeModal');
+document.getElementById('btnSize').onclick = ()=>{
+  const it = items.find(i=>i.id===selectedId); if(!it) return;
+  const fam = getFamily(it.familyId);
+  const box = document.getElementById('sizeOptions');
+  box.innerHTML = '';
+  if(fam.isCustom){
+    document.getElementById('sizeModalTitle').textContent = '自定义产品 · 编辑名称与尺寸';
+    box.innerHTML = `
+      <div class="field"><label>名称</label><input type="text" id="customName" maxlength="30" value="${itemDisplayName(it)}"></div>
+      <div class="field"><label>长度 (mm)</label><input type="number" id="customW" step="10" min="50" value="${it.customW}"></div>
+      <div class="field"><label>深度 (mm)</label><input type="number" id="customH" step="10" min="50" value="${it.customH}"></div>
+      <button class="btn primary" id="customApply" style="width:100%;">应用</button>`;
+    document.getElementById('customApply').onclick = ()=>{
+      const w = Math.max(50, parseFloat(document.getElementById('customW').value)||it.customW);
+      const h = Math.max(50, parseFloat(document.getElementById('customH').value)||it.customH);
+      const nameVal = document.getElementById('customName').value.trim();
+      it.customW = w; it.customH = h;
+      it.customName = nameVal || fam.name;
+      it.x = clamp(it.x, 0, Math.max(0, room.w-w));
+      it.y = clamp(it.y, 0, Math.max(0, room.h-h));
+      sizeModal.classList.remove('show');
+      renderItems();
+      showToast(`已应用「${it.customName}」 ${w}×${h}mm`);
+    };
+  } else if(fam.subAttrs){
+    document.getElementById('sizeModalTitle').textContent = fam.name + ' · 选择规格';
+    function drawSubAttrPicker(){
+      box.innerHTML = '';
+      const selectsWrap = document.createElement('div');
+      selectsWrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin-bottom:12px;';
+      fam.subAttrs.forEach(attr=>{
+        const wrap = document.createElement('div');
+        wrap.className = 'field';
+        wrap.innerHTML = `<label>${attr.label}</label>`;
+        const sel = document.createElement('select');
+        sel.style.cssText = 'width:100%;background:var(--steel-800);border:1px solid var(--steel-600);color:var(--paper-50);padding:9px 10px;border-radius:8px;font-family:\'JetBrains Mono\',monospace;font-size:14px;';
+        attr.options.forEach(opt=>{
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          if(it.subOptions[attr.key]===opt) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = ()=>{ it.subOptions[attr.key] = sel.value; it.sizeIdx = 0; drawSubAttrPicker(); };
+        wrap.appendChild(sel);
+        selectsWrap.appendChild(wrap);
+      });
+      box.appendChild(selectsWrap);
+
+      const list = subAttrSizeList(fam, it.subOptions);
+      const sizeWrap = document.createElement('div');
+      sizeWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;max-height:32vh;overflow-y:auto;';
+      if(list.length===0){
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:12px;color:var(--steel-300);';
+        empty.textContent = '该组合暂无可用尺寸，请换一个选项';
+        sizeWrap.appendChild(empty);
+      }
+      list.forEach((v, idx)=>{
+        const opt = document.createElement('div');
+        opt.className = 'sizeOpt' + (idx===it.sizeIdx ? ' current':'');
+        opt.innerHTML = `<span>${v.w} × ${v.h} mm</span><span class="tag">${idx===it.sizeIdx?'当前使用':'点击选择'}</span>`;
+        opt.onclick = ()=>{
+          it.sizeIdx = idx;
+          it.x = clamp(it.x, 0, Math.max(0, room.w-v.w));
+          it.y = clamp(it.y, 0, Math.max(0, room.h-v.h));
+          sizeModal.classList.remove('show');
+          renderItems();
+          showToast(`已切换为 ${v.w}×${v.h}mm`);
+        };
+        sizeWrap.appendChild(opt);
+      });
+      box.appendChild(sizeWrap);
+    }
+    drawSubAttrPicker();
+  } else {
+    document.getElementById('sizeModalTitle').textContent = fam.roomOffset
+      ? fam.name + ' · 选择内部尺寸'
+      : fam.name + ' · 选择尺寸规格';
+    fam.variants.forEach((v, idx)=>{
+      const opt = document.createElement('div');
+      opt.className = 'sizeOpt' + (idx===it.sizeIdx ? ' current':'');
+      if(fam.roomOffset){
+        const off = fam.roomOffset[it.tempMode || Object.keys(fam.roomOffset)[0]] || 0;
+        opt.innerHTML = `<span>内部 ${v.w} × ${v.h} mm</span><span class="tag">外部 ${v.w+off}×${v.h+off}</span>`;
+      } else {
+        opt.innerHTML = `<span>${v.w} × ${v.h} mm</span><span class="tag">${idx===it.sizeIdx?'当前使用':'点击切换'}</span>`;
+      }
+      opt.onclick = ()=>{
+        it.sizeIdx = idx;
+        const outer = itemSize({...it, sizeIdx: idx});
+        it.x = clamp(it.x, 0, Math.max(0, room.w-outer.w));
+        it.y = clamp(it.y, 0, Math.max(0, room.h-outer.h));
+        sizeModal.classList.remove('show');
+        renderItems();
+        showToast(fam.roomOffset ? `已切换为内部${v.w}×${v.h}mm（外部${outer.w}×${outer.h}mm）` : `已切换为 ${v.w}×${v.h}mm`);
+      };
+      box.appendChild(opt);
+    });
+  }
+  sizeModal.classList.add('show');
+};
+document.getElementById('sizeCancel').onclick = ()=>sizeModal.classList.remove('show');
+
+/* ---------------- Attribute picker (燃料类型 / 温度模式) ---------------- */
+const attrModal = document.getElementById('attrModal');
+document.getElementById('btnAttr').onclick = ()=>{
+  const it = items.find(i=>i.id===selectedId); if(!it) return;
+  const fam = getFamily(it.familyId);
+  const box = document.getElementById('attrOptions');
+  box.innerHTML = '';
+  let options, current, applyFn, title;
+  if(fam.hasFuelType){
+    options = ['燃气','电']; current = it.fuelType; title = fam.name + ' · 选择能源类型';
+    applyFn = (val)=>{ it.fuelType = val; };
+  } else if(fam.hasTempMode){
+    options = ['冷藏','冷冻']; current = it.tempMode; title = fam.name + ' · 选择温度类型';
+    applyFn = (val)=>{ it.tempMode = val; };
+  } else { return; }
+  document.getElementById('attrModalTitle').textContent = title;
+  options.forEach(opt=>{
+    const el = document.createElement('div');
+    el.className = 'sizeOpt' + (opt===current ? ' current':'');
+    el.innerHTML = `<span>${opt}</span><span class="tag">${opt===current?'当前使用':'点击切换'}</span>`;
+    el.onclick = ()=>{
+      applyFn(opt);
+      attrModal.classList.remove('show');
+      renderItems();
+      showToast(`已切换为 ${opt}`);
+    };
+    box.appendChild(el);
+  });
+  attrModal.classList.add('show');
+};
+document.getElementById('attrCancel').onclick = ()=>attrModal.classList.remove('show');
+
+/* ---------------- Room size modal ---------------- */
+const roomModal = document.getElementById('roomModal');
+document.getElementById('roomBtn').onclick = ()=>{
+  document.getElementById('roomW').value = room.w;
+  document.getElementById('roomH').value = room.h;
+  roomModal.classList.add('show');
+};
+document.getElementById('roomCancel').onclick = ()=>roomModal.classList.remove('show');
+document.getElementById('roomApply').onclick = ()=>{
+  const w = parseFloat(document.getElementById('roomW').value)||6000;
+  const h = parseFloat(document.getElementById('roomH').value)||4000;
+  room = {w:Math.max(500,w), h:Math.max(500,h)};
+  items = items.filter(it=>{
+    const v = itemSize(it);
+    return it.x+v.w<=room.w && it.y+v.h<=room.h;
+  });
+  roomModal.classList.remove('show');
+  renderCanvasFrame(); renderItems();
+};
+
+/* ---------------- Toast ---------------- */
+function showToast(msg, ms=2600){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), ms);
+}
+
+/* ---------------- PDF export ---------------- */
+async function generatePdf(){
+  const shot = await html2canvas(canvas, {backgroundColor:'#20262C', scale:2});
+  const img = shot.toDataURL('image/png');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+
+  pdf.setFontSize(16); pdf.setFont(undefined,'bold');
+  pdf.text('FLYQUIPE 厨房布局设计方案', 12, 14);
+  pdf.setFontSize(9); pdf.setFont(undefined,'normal');
+  const now = new Date();
+  pdf.text(`生成日期: ${now.toLocaleDateString('zh-CN')}   空间尺寸: ${room.w} × ${room.h} mm`, 12, 20);
+
+  const imgRatio = shot.width/shot.height;
+  let imgW = pageW-24, imgH = imgW/imgRatio;
+  if(imgH > pageH-95){ imgH = pageH-95; imgW = imgH*imgRatio; }
+  pdf.addImage(img, 'PNG', 12, 26, imgW, imgH);
+
+  let y = 26+imgH+10;
+  pdf.setFontSize(11); pdf.setFont(undefined,'bold');
+  pdf.text('设备清单', 12, y); y+=6;
+  pdf.setFontSize(9); pdf.setFont(undefined,'normal');
+  const counts = {};
+  items.forEach(it=>{
+    const v = itemSize(it);
+    const attrTag = itemAttrTag(it) ? `[${itemAttrTag(it)}] ` : '';
+    const key = attrTag+itemDisplayName(it)+' '+v.w+'×'+v.h;
+    counts[key] = (counts[key]||0)+1;
+  });
+  Object.keys(counts).forEach(key=>{
+    pdf.text(`· ${key}mm  ×${counts[key]}`, 14, y);
+    y+=5.5;
+  });
+  if(items.length===0){ pdf.text('（画布中暂无设备）', 14, y); }
+
+  // 淡水印平铺整页
+  pdf.setTextColor(210,210,210);
+  pdf.setFontSize(11);
+  pdf.setFont(undefined,'bold');
+  for(let wy=10; wy<pageH; wy+=22){
+    for(let wx=-10; wx<pageW; wx+=70){
+      pdf.text('FLYQUIPE 宏飞厨具', wx, wy, {angle:28});
+    }
+  }
+  pdf.setTextColor(0,0,0);
+  return pdf;
+}
+
+document.getElementById('btnExport').onclick = async ()=>{
+  showToast('正在生成 PDF...');
+  const pdf = await generatePdf();
+  pdf.save('FLYQUIPE-厨房布局设计.pdf');
+  showToast('PDF 已下载 ✓');
+};
+
+document.getElementById('btnSend').onclick = async ()=>{
+  showToast('正在生成 PDF...');
+  const pdf = await generatePdf();
+  pdf.save('FLYQUIPE-厨房布局设计.pdf');
+  const subject = encodeURIComponent('厨房布局设计方案 - 客户提交');
+  const counts = {};
+  items.forEach(it=>{
+    const v = itemSize(it);
+    const attrTag = itemAttrTag(it) ? `[${itemAttrTag(it)}] ` : '';
+    const key = attrTag+itemDisplayName(it)+' '+v.w+'×'+v.h+'mm';
+    counts[key] = (counts[key]||0)+1;
+  });
+  let list = Object.keys(counts).map(key=>`${key} ×${counts[key]}`).join('%0D%0A');
+  const body = encodeURIComponent('您好 FLYQUIPE，\n\n附上我的厨房布局设计方案（PDF 已自动下载，请手动添加为附件）。\n\n空间尺寸：'+room.w+' × '+room.h+' mm\n\n设备清单：\n').replace(/\n/g,'%0D%0A') + list;
+  window.location.href = `mailto:design@flyquipe.com?subject=${subject}&body=${body}`;
+  showToast('PDF 已下载，邮件已打开，请附加 PDF 后发送', 4000);
+};
+
+/* ---------------- Blueprint underlay (PDF only for now) ---------------- */
+if(window['pdfjsLib']){
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+const underlayLayer = document.getElementById('underlayLayer');
+const underlayBar = document.getElementById('underlayBar');
+/* 底图状态：以mm为单位记录其在房间坐标系中的位置与尺寸，这样校准/缩放/拖动都独立于当前显示比例(pxPerMm) */
+let underlay = {active:false, xmm:0, ymm:0, wmm:0, hmm:0};
+
+function renderUnderlay(){
+  if(!underlay.active) return;
+  underlayLayer.style.left = (underlay.xmm*pxPerMm)+'px';
+  underlayLayer.style.top = (underlay.ymm*pxPerMm)+'px';
+  underlayLayer.style.width = (underlay.wmm*pxPerMm)+'px';
+  underlayLayer.style.height = (underlay.hmm*pxPerMm)+'px';
+}
+
+document.getElementById('blueprintBtn').onclick = ()=>document.getElementById('pdfFileInput').click();
+
+document.getElementById('pdfFileInput').addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  showToast('正在解析 PDF 图纸...');
+  try{
+    const buf = await file.arrayBuffer();
+    const pdfDoc = await pdfjsLib.getDocument({data: buf}).promise;
+    const page = await pdfDoc.getPage(1);
+    const viewport = page.getViewport({scale: 2});
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = viewport.width; tmpCanvas.height = viewport.height;
+    await page.render({canvasContext: tmpCanvas.getContext('2d'), viewport}).promise;
+    const dataUrl = tmpCanvas.toDataURL('image/png');
+    underlayLayer.style.backgroundImage = `url(${dataUrl})`;
+    underlayLayer.style.opacity = document.getElementById('underlayOpacity').value/100;
+    underlay = {active:true, xmm:0, ymm:0, wmm:room.w, hmm:room.h};
+    renderUnderlay();
+    underlayBar.style.display = 'flex';
+    const activeTab = openTabs.find(t=>t.tabId===activeTabId);
+    if(activeTab) activeTab.underlayImg = dataUrl;
+    showToast('图纸已加入底图，建议点"校准比例"让图纸与实际尺寸对齐', 4200);
+  }catch(err){
+    showToast('PDF 解析失败，请换一份文件试试', 3000);
+  }
+  e.target.value = '';
+});
+document.getElementById('underlayOpacity').addEventListener('input', (e)=>{
+  underlayLayer.style.opacity = e.target.value/100;
+});
+document.getElementById('underlayClear').onclick = ()=>{
+  underlayLayer.style.backgroundImage = 'none';
+  underlay.active = false;
+  underlayBar.style.display = 'none';
+  calibrating = false; moveUnderlayMode = false; updateUnderlayModeButtons();
+  const activeTab = openTabs.find(t=>t.tabId===activeTabId);
+  if(activeTab) activeTab.underlayImg = null;
+};
+
+/* ---- 校准比例：在图纸上点两个点，输入这两点之间的真实距离，自动换算底图缩放 ---- */
+let calibrating = false;
+let calibPoints = [];
+let calibMarkerEls = [];
+
+function clearCalibMarkers(){
+  calibMarkerEls.forEach(el=>el.remove());
+  calibMarkerEls = [];
+}
+function updateUnderlayModeButtons(){
+  document.getElementById('underlayCalibrate').classList.toggle('active', calibrating);
+  document.getElementById('underlayMove').classList.toggle('active', moveUnderlayMode);
+}
+document.getElementById('underlayCalibrate').onclick = ()=>{
+  if(!underlay.active) return;
+  calibrating = !calibrating;
+  moveUnderlayMode = false;
+  calibPoints = []; clearCalibMarkers();
+  updateUnderlayModeButtons();
+  showToast(calibrating ? '请在图纸上依次点击一条已知长度线段的两个端点' : '已取消校准');
+};
+function addCalibPoint(mmX, mmY){
+  calibPoints.push({x:mmX, y:mmY});
+  const dot = document.createElement('div');
+  dot.className = 'calibDot';
+  dot.style.left = (mmX*pxPerMm)+'px';
+  dot.style.top = (mmY*pxPerMm)+'px';
+  canvas.appendChild(dot);
+  calibMarkerEls.push(dot);
+  if(calibPoints.length===2){
+    const dx = calibPoints[1].x-calibPoints[0].x, dy = calibPoints[1].y-calibPoints[0].y;
+    const lenPx = Math.hypot(dx*pxPerMm, dy*pxPerMm);
+    const angle = Math.atan2(dy,dx)*180/Math.PI;
+    const line = document.createElement('div');
+    line.className = 'calibLine';
+    line.style.left = (calibPoints[0].x*pxPerMm)+'px';
+    line.style.top = (calibPoints[0].y*pxPerMm)+'px';
+    line.style.width = lenPx+'px';
+    line.style.transform = `rotate(${angle}deg)`;
+    canvas.appendChild(line);
+    calibMarkerEls.push(line);
+    pendingMeasuredMM = Math.hypot(dx,dy);
+    document.getElementById('calibRealMM').value = '';
+    document.getElementById('calibModal').classList.add('show');
+  }
+}
+let pendingMeasuredMM = 0;
+document.getElementById('calibCancel').onclick = ()=>{
+  document.getElementById('calibModal').classList.remove('show');
+  calibrating = false; calibPoints = []; clearCalibMarkers(); updateUnderlayModeButtons();
+};
+document.getElementById('calibApply').onclick = ()=>{
+  const realMM = parseFloat(document.getElementById('calibRealMM').value);
+  if(!realMM || realMM<=0 || pendingMeasuredMM<=0){ showToast('请输入有效的长度数值'); return; }
+  const factor = realMM / pendingMeasuredMM;
+  underlay.wmm *= factor; underlay.hmm *= factor;
+  renderUnderlay();
+  document.getElementById('calibModal').classList.remove('show');
+  calibrating = false; calibPoints = []; clearCalibMarkers(); updateUnderlayModeButtons();
+  showToast(`已按 ${realMM}mm 校准，图纸缩放系数 ×${factor.toFixed(3)}`, 3200);
+};
+
+/* ---- 移动图纸：拖动调整底图在房间中的位置 ---- */
+let moveUnderlayMode = false;
+document.getElementById('underlayMove').onclick = ()=>{
+  if(!underlay.active) return;
+  moveUnderlayMode = !moveUnderlayMode;
+  calibrating = false; calibPoints=[]; clearCalibMarkers();
+  updateUnderlayModeButtons();
+  showToast(moveUnderlayMode ? '拖动图纸调整位置，再次点击按钮结束' : '已结束移动图纸');
+};
+function startUnderlayDrag(ev){
+  const startX = ev.clientX, startY = ev.clientY;
+  const origX = underlay.xmm, origY = underlay.ymm;
+  function onMove(e){
+    underlay.xmm = origX + (e.clientX-startX)/pxPerMm;
+    underlay.ymm = origY + (e.clientY-startY)/pxPerMm;
+    renderUnderlay();
+  }
+  function onUp(){
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+  }
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp, {once:true});
+}
+
+/* ---------------- Auth (prototype-level, shared storage based) ---------------- */
+let currentUser = null; // {username, role}
+let authMode = 'login';
+let authRole = 'customer';
+
+async function sha256(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+document.getElementById('tabLogin').onclick = ()=>{
+  authMode='login';
+  document.getElementById('tabLogin').classList.add('active');
+  document.getElementById('tabRegister').classList.remove('active');
+  document.getElementById('registerRoleRow').style.display='none';
+  document.getElementById('authSubmit').textContent='登录';
+  document.getElementById('authMsg').textContent='';
+};
+document.getElementById('tabRegister').onclick = ()=>{
+  authMode='register';
+  document.getElementById('tabRegister').classList.add('active');
+  document.getElementById('tabLogin').classList.remove('active');
+  document.getElementById('registerRoleRow').style.display='flex';
+  document.getElementById('authSubmit').textContent='注册并登录';
+  document.getElementById('authMsg').textContent='';
+};
+document.querySelectorAll('.roleOpt').forEach(el=>{
+  el.onclick = ()=>{
+    document.querySelectorAll('.roleOpt').forEach(o=>o.classList.remove('active'));
+    el.classList.add('active');
+    authRole = el.dataset.role;
+  };
+});
+
+document.getElementById('authSubmit').onclick = async ()=>{
+  const uname = document.getElementById('authUser').value.trim();
+  const pass = document.getElementById('authPass').value;
+  const msg = document.getElementById('authMsg');
+  msg.textContent = '';
+  if(!uname || !pass){ msg.textContent='请填写用户名和密码'; return; }
+  const key = 'flyquipe:acct:'+uname.toLowerCase();
+  const passHash = await sha256(pass);
+
+  if(authMode==='register'){
+    try{
+      const existing = await window.storage.get(key, true);
+      if(existing){ msg.textContent='用户名已被使用，请换一个'; return; }
+    }catch(e){ /* 不存在，可以注册 */ }
+    try{
+      await window.storage.set(key, JSON.stringify({username:uname, passHash, role:authRole, createdAt:Date.now()}), true);
+      loginSuccess(uname, authRole);
+    }catch(e){ msg.textContent='注册失败，请稍后重试'; }
+  } else {
+    // 固定测试账号：用于 Vercel 静态部署，无需后端数据库即可登录
+    const TEST_ACCOUNTS = {
+      'fly001':'Fq7!mK29#xP',
+      'fly002':'N4@vR8!qL52',
+      'fly003':'Zp6#Tn31@Wk',
+      'fly004':'H9!cY72$MbQ',
+      'fly005':'K3@xF85#rVa',
+      'fly006':'P7$mD42!zNx',
+      'fly007':'Q5#bL93@tHs',
+      'fly008':'V8!kJ26$wRp',
+      'fly009':'M2@qS74#eYc',
+      'fly010':'R6!nX38@pKb'
+    };
+    const testPass = TEST_ACCOUNTS[uname.toLowerCase()];
+    if(!testPass || pass !== testPass){
+      msg.textContent='用户名或密码不正确';
+      return;
+    }
+    loginSuccess(uname, 'customer');
+  }
+};
+
+function loginSuccess(username, role){
+  currentUser = {username, role};
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('userChipName').textContent = username + (role==='staff'?' (员工)':'');
+  document.getElementById('accountWhoami').value = username + (role==='staff'?' · FLYQUIPE员工':' · 客人');
+  openTabs = [];
+  addNewTab('新图纸 1');
+  initApp();
+}
+
+/* ---------------- Multi-window design tabs (同账户最多同时打开5个) ---------------- */
+const MAX_TABS = 5;
+let openTabs = [];      // {tabId, name, savedDesignId, room, items, underlay, fitMode}
+let activeTabId = null;
+
+function blankUnderlay(){ return {active:false, xmm:0, ymm:0, wmm:0, hmm:0}; }
+
+function snapshotIntoTab(tab){
+  if(!tab) return;
+  tab.room = room; tab.items = items; tab.underlay = {...underlay}; tab.fitMode = fitMode;
+  tab.manualZoom = manualZoom; tab.pxPerMm = pxPerMm;
+}
+function loadTab(tabId){
+  const prev = openTabs.find(t=>t.tabId===activeTabId);
+  snapshotIntoTab(prev);
+  const tab = openTabs.find(t=>t.tabId===tabId);
+  if(!tab) return;
+  activeTabId = tabId;
+  room = tab.room; items = tab.items; underlay = {...tab.underlay}; fitMode = tab.fitMode || false;
+  manualZoom = tab.manualZoom || false;
+  if(manualZoom && tab.pxPerMm) pxPerMm = tab.pxPerMm;
+  selectedId = null;
+  document.getElementById('fitViewBtn').classList.toggle('active', fitMode);
+  document.getElementById('fitViewLabel').textContent = fitMode ? '实际大小' : '适应窗口';
+  underlayBar.style.display = underlay.active ? 'flex' : 'none';
+  if(underlay.active){
+    underlayLayer.style.backgroundImage = tab.underlayImg ? `url(${tab.underlayImg})` : underlayLayer.style.backgroundImage;
+  } else {
+    underlayLayer.style.backgroundImage = 'none';
+  }
+  calibrating = false; moveUnderlayMode = false;
+  renderWinTabs();
+  renderCanvasFrame(); renderItems();
+}
+function addNewTab(name){
+  if(openTabs.length >= MAX_TABS){
+    showToast(`最多同时打开 ${MAX_TABS} 个窗口，请先关闭一个再新建`, 3000);
+    return null;
+  }
+  snapshotIntoTab(openTabs.find(t=>t.tabId===activeTabId));
+  const tab = {
+    tabId: 't'+Date.now()+Math.floor(Math.random()*1000),
+    name: name || `新图纸 ${openTabs.length+1}`,
+    savedDesignId: null,
+    room: {w:6000, h:4000}, items: [], underlay: blankUnderlay(), underlayImg:null, fitMode:false
+  };
+  openTabs.push(tab);
+  loadTab(tab.tabId);
+  return tab;
+}
+function openDesignInTab(designKey, d){
+  const existing = openTabs.find(t=>t.savedDesignId===designKey);
+  if(existing){ loadTab(existing.tabId); return; }
+  if(openTabs.length >= MAX_TABS){
+    showToast(`最多同时打开 ${MAX_TABS} 个窗口，请先关闭一个再打开`, 3200);
+    return;
+  }
+  snapshotIntoTab(openTabs.find(t=>t.tabId===activeTabId));
+  const tab = {
+    tabId: 't'+Date.now()+Math.floor(Math.random()*1000),
+    name: d.name, savedDesignId: designKey,
+    room: d.room, items: d.items, underlay: blankUnderlay(), underlayImg:null, fitMode:false
+  };
+  openTabs.push(tab);
+  loadTab(tab.tabId);
+}
+function closeTab(tabId){
+  if(!confirm('关闭这个窗口？未保存的修改会丢失。')) return;
+  const idx = openTabs.findIndex(t=>t.tabId===tabId);
+  if(idx===-1) return;
+  openTabs.splice(idx,1);
+  if(openTabs.length===0){
+    addNewTab('新图纸 1');
+    return;
+  }
+  if(activeTabId===tabId){
+    const next = openTabs[Math.max(0, idx-1)];
+    activeTabId = null; // 避免loadTab把已关闭的旧状态又存回去
+    loadTab(next.tabId);
+  } else {
+    renderWinTabs();
+  }
+}
+function renderWinTabs(){
+  const box = document.getElementById('winTabs');
+  box.innerHTML = '';
+  openTabs.forEach(tab=>{
+    const el = document.createElement('div');
+    el.className = 'winTab' + (tab.tabId===activeTabId ? ' active':'');
+    el.innerHTML = `<span class="wname">${tab.name}</span><span class="wclose">✕</span>`;
+    el.querySelector('.wname').onclick = ()=> loadTab(tab.tabId);
+    el.querySelector('.wclose').onclick = (e)=>{ e.stopPropagation(); closeTab(tab.tabId); };
+    box.appendChild(el);
+  });
+  const addBtn = document.createElement('div');
+  addBtn.className = 'winTabAdd' + (openTabs.length>=MAX_TABS ? ' disabled':'');
+  addBtn.textContent = '+';
+  addBtn.title = openTabs.length>=MAX_TABS ? `最多${MAX_TABS}个窗口` : '新建窗口';
+  addBtn.onclick = ()=> addNewTab();
+  box.appendChild(addBtn);
+}
+
+document.getElementById('userChip').onclick = ()=>{
+  document.getElementById('accountModal').classList.add('show');
+};
+document.getElementById('acctClose').onclick = ()=>document.getElementById('accountModal').classList.remove('show');
+document.getElementById('acctLogout').onclick = ()=>{
+  currentUser = null;
+  document.getElementById('accountModal').classList.remove('show');
+  document.getElementById('app').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+  document.getElementById('authUser').value=''; document.getElementById('authPass').value='';
+};
+
+/* ---------------- Save / save-as / load designs ---------------- */
+async function saveCurrentTab(forceNew){
+  if(!currentUser) return;
+  const tab = openTabs.find(t=>t.tabId===activeTabId);
+  if(!tab) return;
+  snapshotIntoTab(tab);
+  let name = tab.name;
+  if(forceNew || !tab.savedDesignId){
+    const suggested = forceNew ? tab.name+' 副本' : ('厨房布局 '+new Date().toLocaleDateString('zh-CN'));
+    name = prompt('给这份设计起个名字：', suggested);
+    if(!name) return;
+  }
+  const id = (forceNew || !tab.savedDesignId) ? 'd'+Date.now() : tab.savedDesignId;
+  const key = `flyquipe:design:${currentUser.username}:${id}`;
+  const payload = {name, room: tab.room, items: tab.items, savedAt: Date.now()};
+  try{
+    await window.storage.set(key, JSON.stringify(payload), true);
+    tab.savedDesignId = id; tab.name = name;
+    renderWinTabs();
+    showToast(forceNew ? `已另存为「${name}」✓` : `设计已保存 ✓`);
+    document.getElementById('accountModal').classList.remove('show');
+  }catch(e){ showToast('保存失败，请稍后重试'); }
+}
+document.getElementById('acctSave').onclick = ()=> saveCurrentTab(false);
+document.getElementById('acctSaveAs').onclick = ()=> saveCurrentTab(true);
+
+document.getElementById('acctMyDesigns').onclick = async ()=>{
+  if(!currentUser) return;
+  const listBox = document.getElementById('designsList');
+  listBox.innerHTML = '加载中...';
+  document.getElementById('accountModal').classList.remove('show');
+  document.getElementById('designsModal').classList.add('show');
+  try{
+    const res = await window.storage.list(`flyquipe:design:${currentUser.username}:`, true);
+    const keys = (res && res.keys) || [];
+    if(keys.length===0){ listBox.innerHTML = '<div style="font-size:12px;color:var(--steel-300);">还没有保存的图纸</div>'; return; }
+    listBox.innerHTML = '';
+    for(const k of keys){
+      const r = await window.storage.get(k, true);
+      const d = JSON.parse(r.value);
+      const isOpen = openTabs.some(t=>t.savedDesignId===k);
+      const row = document.createElement('div');
+      row.className = 'designRow';
+      row.innerHTML = `<div><div class="dname">${d.name}${isOpen?' <span style="color:var(--orange);font-size:10px;">· 已打开</span>':''}</div><div class="ddate">${new Date(d.savedAt).toLocaleString('zh-CN')}</div></div>
+        <div class="dActions"><button data-act="load">打开</button><button data-act="del">删除</button></div>`;
+      row.querySelector('[data-act=load]').onclick = ()=>{
+        openDesignInTab(k, d);
+        document.getElementById('designsModal').classList.remove('show');
+        showToast(`已载入「${d.name}」`);
+      };
+      row.querySelector('[data-act=del]').onclick = async ()=>{
+        if(!confirm(`删除「${d.name}」？此操作不可撤销。`)) return;
+        try{ await window.storage.delete(k, true); row.remove(); }catch(e){ showToast('删除失败'); }
+      };
+      listBox.appendChild(row);
+    }
+  }catch(e){ listBox.innerHTML = '<div style="font-size:12px;color:var(--steel-300);">加载失败，请稍后重试</div>'; }
+};
+document.getElementById('designsClose').onclick = ()=>document.getElementById('designsModal').classList.remove('show');
+
+/* ---------------- Init ---------------- */
+function initApp(){
+  renderWinTabs();
+  renderTabs();
+  renderLibrary();
+  renderCanvasFrame();
+  renderItems();
+}
+window.addEventListener('resize', ()=>{ if(currentUser){ renderCanvasFrame(); renderItems(); } });
+
+document.getElementById('fitViewBtn').onclick = ()=>{
+  manualZoom = false;
+  fitMode = !fitMode;
+  document.getElementById('fitViewBtn').classList.toggle('active', fitMode);
+  document.getElementById('fitViewLabel').textContent = fitMode ? '实际大小' : '适应窗口';
+  renderCanvasFrame();
+  renderItems();
+  canvasWrap.scrollTo(0,0);
+};
+
+/* ---------------- 放大 / 缩小 ---------------- */
+function applyZoom(factor){
+  manualZoom = true;
+  fitMode = false;
+  document.getElementById('fitViewBtn').classList.remove('active');
+  document.getElementById('fitViewLabel').textContent = '适应窗口';
+  pxPerMm = clamp(pxPerMm * factor, 0.006, 1.2);
+  renderCanvasFrame();
+  renderItems();
+}
+document.getElementById('zoomIn').onclick = ()=> applyZoom(1.25);
+document.getElementById('zoomOut').onclick = ()=> applyZoom(0.8);
+document.getElementById('zoomReset').onclick = ()=>{
+  manualZoom = false; fitMode = false;
+  document.getElementById('fitViewBtn').classList.remove('active');
+  document.getElementById('fitViewLabel').textContent = '适应窗口';
+  renderCanvasFrame();
+  renderItems();
+};
+
+/* 桌面端：Ctrl/Cmd + 鼠标滚轮 缩放画布 */
+canvasWrap.addEventListener('wheel', (e)=>{
+  if(!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  applyZoom(e.deltaY < 0 ? 1.1 : 0.9);
+}, {passive:false});
+
+/* 移动端：双指捏合缩放画布 */
+let pinchStartDist = null;
+let pinchStartPxPerMm = 1;
+canvasWrap.addEventListener('touchstart', (e)=>{
+  if(e.touches.length===2){
+    const [a,b] = e.touches;
+    pinchStartDist = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    pinchStartPxPerMm = pxPerMm;
+  }
+}, {passive:true});
+canvasWrap.addEventListener('touchmove', (e)=>{
+  if(e.touches.length===2 && pinchStartDist){
+    e.preventDefault();
+    const [a,b] = e.touches;
+    const dist = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    manualZoom = true; fitMode = false;
+    document.getElementById('fitViewBtn').classList.remove('active');
+    pxPerMm = clamp(pinchStartPxPerMm * (dist/pinchStartDist), 0.006, 1.2);
+    renderCanvasFrame();
+    renderItems();
+  }
+}, {passive:false});
+canvasWrap.addEventListener('touchend', ()=>{ pinchStartDist = null; });
+</script>
+</body>
+</html>
