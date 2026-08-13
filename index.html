@@ -2408,13 +2408,58 @@ function startUnderlayDrag(ev){
   document.addEventListener('pointerup', onUp, {once:true});
 }
 
+/* ---------------- Local storage fallback (file:// / no host storage API) ---------------- */
+if(!window.storage){
+  window.storage = {
+    async get(key){
+      const v = localStorage.getItem(key);
+      if(v == null) throw new Error('not found');
+      return { value: v };
+    },
+    async set(key, value){
+      localStorage.setItem(key, value);
+    },
+    async delete(key){
+      localStorage.removeItem(key);
+    },
+    async list(prefix){
+      const keys = [];
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith(prefix)) keys.push(k);
+      }
+      return { keys };
+    }
+  };
+}
+
 /* ---------------- Auth (prototype-level, shared storage based) ---------------- */
 let currentUser = null; // {username, role}
 let authMode = 'login';
 let authRole = 'staff';
 const ADMIN_INVITE_CODE = atob('RkxZMjAyNg=='); // 邀请码不直接明文出现在源码里；功能不变
 
+/** 本地可直接校验的演示账号（客人角色） */
+const LOCAL_ACCOUNTS = {
+  fly001: { password: 'Fq7!mK29#xP', role: 'customer' },
+  fly002: { password: 'N4@vR8!qL52', role: 'customer' },
+  fly003: { password: 'Zp6#Tn31@Wk', role: 'customer' },
+  fly004: { password: 'H9!cY72$MbQ', role: 'customer' },
+  fly005: { password: 'K3@xF85#rVa', role: 'customer' },
+  fly006: { password: 'P7$mD42!zNx', role: 'customer' },
+  fly007: { password: 'Q5#bL93@tHs', role: 'customer' },
+  fly008: { password: 'V8!kJ26$wRp', role: 'customer' },
+  fly009: { password: 'M2@qS74#eYc', role: 'customer' },
+  fly010: { password: 'R6!nX38@pKb', role: 'customer' },
+};
+
 async function sha256(text){
+  if(!window.crypto || !window.crypto.subtle){
+    // file:// 等非安全上下文可能没有 SubtleCrypto，用简单回退
+    let h = 0;
+    for(let i=0;i<text.length;i++){ h = ((h<<5)-h) + text.charCodeAt(i); h |= 0; }
+    return 'fallback:'+h.toString(16)+':'+text.length;
+  }
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
@@ -2479,6 +2524,9 @@ document.getElementById('authSubmit').onclick = async ()=>{
   const passHash = await sha256(pass);
 
   if(authMode==='register'){
+    if(LOCAL_ACCOUNTS[uname.toLowerCase()]){
+      msg.textContent='该用户名为内置演示账号，请直接登录'; return;
+    }
     try{
       const existing = await window.storage.get(key, true);
       if(existing){ msg.textContent='用户名已被使用，请换一个'; return; }
@@ -2488,6 +2536,13 @@ document.getElementById('authSubmit').onclick = async ()=>{
       loginSuccess(uname, authRole);
     }catch(e){ msg.textContent='注册失败，请稍后重试'; }
   } else {
+    // 优先走本地内置账号（不依赖共享存储，file:// 也可登录）
+    const local = LOCAL_ACCOUNTS[uname.toLowerCase()];
+    if(local){
+      if(pass !== local.password){ msg.textContent='用户名或密码不正确'; return; }
+      loginSuccess(uname, local.role);
+      return;
+    }
     try{
       const res = await window.storage.get(key, true);
       const acct = JSON.parse(res.value);
@@ -2671,6 +2726,7 @@ document.getElementById('ccCreate').onclick = async ()=>{
   const msg = document.getElementById('ccMsg');
   msg.textContent = '';
   if(!uname || !pass){ msg.textContent = '请填写用户名和密码'; return; }
+  if(LOCAL_ACCOUNTS[uname.toLowerCase()]){ msg.textContent = '该用户名为内置演示账号，请换一个'; return; }
   const key = 'flyquipe:acct:'+uname.toLowerCase();
   try{
     const existing = await window.storage.get(key, true);
